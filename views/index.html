@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meta Ad Library Scraper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-5xl mx-auto px-6 py-10">
+    <header class="mb-10">
+      <h1 class="text-2xl font-semibold">Meta Ad Library Scraper</h1>
+      <p class="text-slate-400 mt-1">Track DTC brands and browse their scraped ads.</p>
+    </header>
+
+    <div class="flex gap-2 border-b border-slate-800 mb-8">
+      <button data-tab="brands" class="tab-btn px-4 py-2 text-sm font-medium border-b-2 border-indigo-500 text-white">
+        Brands
+      </button>
+      <button data-tab="ads" class="tab-btn px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        Ads
+      </button>
+      <button data-tab="bookmarks" class="tab-btn px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        Bookmarks
+      </button>
+      <button data-tab="analytics" class="tab-btn px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+        Ad Analytics
+      </button>
+    </div>
+
+    <section id="tab-brands" class="tab-panel">
+      <div class="mb-10 bg-slate-900/60 border border-slate-800 rounded-xl p-6">
+        <h2 class="text-lg font-medium mb-4">Add a brand</h2>
+        <form id="brand-form" class="grid grid-cols-1 gap-3">
+          <input id="brand-url" type="url" placeholder="Meta Ad Library URL" required
+            class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="brand-name" type="text" placeholder="Brand name" required
+              class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="brand-category" type="text" placeholder="Category (optional)"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit"
+            class="bg-indigo-600 hover:bg-indigo-500 transition rounded-lg px-4 py-2 text-sm font-medium">
+            Add brand
+          </button>
+        </form>
+        <p id="brand-error" class="text-red-400 text-sm mt-2 hidden"></p>
+      </div>
+
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-medium">Brands</h2>
+        <button id="scrape-all-btn" type="button"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium">
+          Scrape All
+        </button>
+      </div>
+      <div id="brands-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <p class="text-slate-500 text-sm">Loading brands...</p>
+      </div>
+    </section>
+
+    <section id="tab-ads" class="tab-panel hidden">
+      <h2 class="text-lg font-medium mb-4">Scraped ads</h2>
+
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div id="brand-filter-container" class="relative">
+          <button id="brand-filter-toggle" type="button"
+            class="flex items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2 text-sm hover:border-slate-700">
+            <span>Filter by brand</span>
+            <span id="brand-filter-count" class="hidden bg-indigo-600 text-white text-[11px] font-medium px-1.5 py-0.5 rounded-full"></span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-slate-400">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+            </svg>
+          </button>
+
+          <div id="brand-filter-dropdown" class="hidden absolute z-20 mt-2 w-72 bg-slate-900 border border-slate-800 rounded-lg shadow-xl p-3">
+            <input id="brand-filter-search" type="text" placeholder="Search brands..."
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="flex items-center gap-2 mb-2 px-1">
+              <button id="brand-filter-select-all" type="button" class="text-xs text-indigo-400 hover:text-indigo-300">Select all</button>
+              <span class="text-slate-600 text-xs">·</span>
+              <button id="brand-filter-clear-all" type="button" class="text-xs text-slate-400 hover:text-slate-200">Clear all</button>
+            </div>
+            <div id="brand-filter-options" class="max-h-56 overflow-y-auto flex flex-col gap-0.5"></div>
+          </div>
+        </div>
+
+        <div id="media-type-filter" class="flex items-center bg-slate-900/60 border border-slate-800 rounded-lg p-0.5 text-sm">
+          <button data-media-type="all" class="media-type-btn px-3 py-1.5 rounded-md font-medium bg-indigo-600 text-white">All</button>
+          <button data-media-type="video" class="media-type-btn px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-slate-200">Videos</button>
+          <button data-media-type="image" class="media-type-btn px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-slate-200">Images</button>
+        </div>
+
+        <select id="sort-select"
+          class="bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="top_ranked">Top Ranked</option>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="longest_running">Longest Running</option>
+        </select>
+
+        <div id="ai-filter-container" class="relative">
+          <button id="ai-filter-toggle" type="button"
+            class="flex items-center gap-2 bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2 text-sm hover:border-slate-700">
+            <span>Filter by AI tags</span>
+            <span id="ai-filter-count" class="hidden bg-indigo-600 text-white text-[11px] font-medium px-1.5 py-0.5 rounded-full"></span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-slate-400">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+            </svg>
+          </button>
+
+          <div id="ai-filter-dropdown" class="hidden absolute z-20 mt-2 w-80 bg-slate-900 border border-slate-800 rounded-lg shadow-xl p-3 max-h-96 overflow-y-auto">
+            <div class="flex items-center justify-between mb-2 px-1">
+              <p class="text-xs text-slate-500">Select any values to filter by</p>
+              <button id="ai-filter-clear-all" type="button" class="text-xs text-slate-400 hover:text-slate-200">Clear all</button>
+            </div>
+            <div id="ai-filter-categories"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="brand-filter-pills" class="flex flex-wrap gap-2 mb-2"></div>
+      <div id="ai-filter-pills" class="flex flex-wrap gap-2 mb-4"></div>
+
+      <div id="ads-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <p class="text-slate-500 text-sm">Loading ads...</p>
+      </div>
+    </section>
+
+    <section id="tab-bookmarks" class="tab-panel hidden">
+      <h2 class="text-lg font-medium mb-4">Bookmarked ads</h2>
+      <div id="bookmarks-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <p class="text-slate-500 text-sm">Loading bookmarks...</p>
+      </div>
+    </section>
+
+    <section id="tab-analytics" class="tab-panel hidden">
+      <h2 class="text-lg font-medium mb-4">Ad Analytics</h2>
+
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <label class="flex items-center gap-2 text-sm text-slate-400">
+          Group by
+          <select id="analytics-groupby-select"
+            class="bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="messaging_angle">Messaging Angle</option>
+            <option value="hook_tactic">Hook Tactic</option>
+            <option value="asset_type">Asset Type</option>
+            <option value="visual_format">Visual Format</option>
+            <option value="offer_type">Offer Type</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-sm font-medium text-slate-200">Ads by brand</h3>
+          <button id="analytics-table-toggle" type="button" class="text-xs text-slate-400 hover:text-slate-200 underline">View as table</button>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">Stacked by <span id="analytics-groupby-label">Messaging Angle</span></p>
+
+        <div id="analytics-chart-empty" class="hidden text-slate-500 text-sm py-10 text-center">No ads to show yet.</div>
+        <div id="analytics-chart-wrap"></div>
+        <div id="analytics-legend" class="flex flex-wrap gap-3 mt-4"></div>
+        <div id="analytics-table-wrap" class="hidden mt-4 overflow-x-auto"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Analytics hover tooltip -->
+  <div id="analytics-tooltip" class="hidden fixed z-50 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs shadow-xl pointer-events-none">
+    <p id="analytics-tooltip-value" class="font-semibold text-white"></p>
+    <p id="analytics-tooltip-label" class="text-slate-400"></p>
+  </div>
+
+  <!-- Ad detail modal -->
+  <div id="ad-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto relative">
+      <button id="ad-modal-close" class="absolute top-3 right-3 text-slate-400 hover:text-white text-xl leading-none z-10">&times;</button>
+      <div id="ad-modal-body" class="p-6"></div>
+    </div>
+  </div>
+
+  <!-- Scrape All confirmation / progress modal -->
+  <div id="scrape-all-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full max-h-[85vh] overflow-y-auto">
+      <div id="scrape-all-body" class="p-6"></div>
+    </div>
+  </div>
+
+  <script>
+    const brandsList = document.getElementById('brands-list');
+    const adsList = document.getElementById('ads-list');
+    const bookmarksList = document.getElementById('bookmarks-list');
+    const brandForm = document.getElementById('brand-form');
+    const brandError = document.getElementById('brand-error');
+
+    let allBrands = [];
+
+    async function loadBrands() {
+      const res = await fetch('/api/brands');
+      allBrands = await res.json();
+
+      if (allBrands.length === 0) {
+        brandsList.innerHTML = '<p class="text-slate-500 text-sm">No brands yet. Add one above.</p>';
+        return;
+      }
+
+      brandsList.innerHTML = allBrands.map(b => renderBrandView(b)).join('');
+      attachBrandViewHandlers();
+    }
+
+    function renderBrandView(b) {
+      return `
+        <div data-brand-card="${b.id}" class="bg-slate-900/60 border border-slate-800 rounded-lg px-4 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div class="min-w-0">
+              <p class="font-medium truncate">${escapeHtml(b.name)}</p>
+              <p class="text-xs truncate">
+                <a href="${escapeHtml(b.meta_ad_library_url)}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300">View in Ad Library ↗</a>
+                ${b.category ? `<span class="text-slate-400"> · ${escapeHtml(b.category)}</span>` : ''}
+              </p>
+            </div>
+            <div class="flex items-center gap-3 flex-shrink-0">
+              <button data-id="${b.id}" class="scrape-brand text-indigo-400 hover:text-indigo-300 text-sm font-medium">Scrape</button>
+              <button data-id="${b.id}" class="edit-brand text-slate-400 hover:text-slate-200 text-sm">Edit</button>
+              <button data-id="${b.id}" class="delete-brand text-slate-500 hover:text-red-400 text-sm">Remove</button>
+            </div>
+          </div>
+          <div class="mt-2">
+            ${b.ad_count > 0
+              ? `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Active · ${b.ad_count} ad${b.ad_count === 1 ? '' : 's'}
+                 </span>`
+              : `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-700/50 text-slate-300 border border-slate-600/50">
+                   <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactive
+                 </span>`
+            }
+          </div>
+          <p data-status-for="${b.id}" class="scrape-status text-xs text-slate-500 mt-2 hidden"></p>
+        </div>
+      `;
+    }
+
+    function renderBrandEditForm(b) {
+      return `
+        <div data-brand-card="${b.id}" class="bg-slate-900/60 border border-indigo-700 rounded-lg px-4 py-3">
+          <div class="grid grid-cols-1 gap-2">
+            <input data-edit-url="${b.id}" type="url" value="${escapeHtml(b.meta_ad_library_url)}" placeholder="Meta Ad Library URL"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input data-edit-name="${b.id}" type="text" value="${escapeHtml(b.name)}"
+                class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input data-edit-category="${b.id}" type="text" value="${escapeHtml(b.category || '')}" placeholder="Category (optional)"
+                class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <p data-edit-error="${b.id}" class="text-red-400 text-xs mt-2 hidden"></p>
+          <div class="flex items-center gap-3 mt-3">
+            <button data-id="${b.id}" class="save-brand bg-indigo-600 hover:bg-indigo-500 transition rounded-lg px-3 py-1.5 text-xs font-medium">Save</button>
+            <button data-id="${b.id}" class="cancel-edit-brand text-slate-400 hover:text-slate-200 text-xs">Cancel</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function attachBrandViewHandlers() {
+      document.querySelectorAll('.delete-brand').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await fetch(`/api/brands/${btn.dataset.id}`, { method: 'DELETE' });
+          loadBrands();
+        });
+      });
+
+      document.querySelectorAll('.scrape-brand').forEach(btn => {
+        btn.addEventListener('click', () => startScrape(btn));
+      });
+
+      document.querySelectorAll('.edit-brand').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const brand = allBrands.find(b => b.id === parseInt(btn.dataset.id));
+          if (!brand) return;
+          const card = document.querySelector(`[data-brand-card="${brand.id}"]`);
+          card.outerHTML = renderBrandEditForm(brand);
+          attachBrandEditHandlers(brand.id);
+        });
+      });
+    }
+
+    function attachBrandEditHandlers(brandId) {
+      const card = document.querySelector(`[data-brand-card="${brandId}"]`);
+
+      card.querySelector('.cancel-edit-brand').addEventListener('click', () => {
+        const brand = allBrands.find(b => b.id === brandId);
+        card.outerHTML = renderBrandView(brand);
+        attachBrandViewHandlers();
+      });
+
+      card.querySelector('.save-brand').addEventListener('click', async () => {
+        const errorEl = card.querySelector(`[data-edit-error="${brandId}"]`);
+        errorEl.classList.add('hidden');
+
+        const name = card.querySelector(`[data-edit-name="${brandId}"]`).value.trim();
+        const meta_ad_library_url = card.querySelector(`[data-edit-url="${brandId}"]`).value.trim();
+        const category = card.querySelector(`[data-edit-category="${brandId}"]`).value.trim();
+
+        const res = await fetch(`/api/brands/${brandId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, meta_ad_library_url, category })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          errorEl.textContent = data.error || 'Failed to update brand';
+          errorEl.classList.remove('hidden');
+          return;
+        }
+
+        loadBrands();
+      });
+    }
+
+    function setScrapeStatus(brandId, text) {
+      const el = document.querySelector(`[data-status-for="${brandId}"]`);
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('hidden', !text);
+    }
+
+    async function startScrape(btn) {
+      const brandId = btn.dataset.id;
+      btn.disabled = true;
+      btn.classList.add('opacity-50', 'cursor-not-allowed');
+      setScrapeStatus(brandId, 'Starting scrape...');
+
+      try {
+        const res = await fetch(`/api/brands/${brandId}/scrape`, { method: 'POST' });
+        const data = await res.json();
+
+        if (!res.ok) {
+          setScrapeStatus(brandId, data.error || 'Failed to start scrape');
+          btn.disabled = false;
+          btn.classList.remove('opacity-50', 'cursor-not-allowed');
+          return;
+        }
+
+        pollScrapeJob(data.job_id, brandId, btn);
+      } catch (error) {
+        setScrapeStatus(brandId, 'Failed to start scrape');
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    async function pollScrapeJob(jobId, brandId, btn) {
+      setScrapeStatus(brandId, 'Scraping...');
+
+      const poll = async () => {
+        try {
+          const res = await fetch(`/api/scrape-jobs/${jobId}/check`, { method: 'POST' });
+          const data = await res.json();
+
+          if (data.status === 'completed') {
+            await loadBrands();
+            setScrapeStatus(brandId, `Done — ${data.ads_saved} new ad(s) saved (${data.ads_found} found)`);
+            loadAds();
+          } else if (data.status === 'failed') {
+            setScrapeStatus(brandId, `Failed: ${data.error || 'unknown error'}`);
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+          } else {
+            setTimeout(poll, 3000);
+          }
+        } catch (error) {
+          setScrapeStatus(brandId, 'Lost connection while checking scrape status');
+          btn.disabled = false;
+          btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      };
+
+      poll();
+    }
+
+    // ============================================
+    // SCRAPE ALL BRANDS
+    // ============================================
+
+    const scrapeAllModal = document.getElementById('scrape-all-modal');
+    const scrapeAllBody = document.getElementById('scrape-all-body');
+    let scrapeAllRunning = false;
+
+    document.getElementById('scrape-all-btn').addEventListener('click', () => {
+      if (allBrands.length === 0) return;
+      showScrapeAllConfirm();
+    });
+
+    function showScrapeAllConfirm() {
+      scrapeAllBody.innerHTML = `
+        <h3 class="text-lg font-semibold">Scrape all brands?</h3>
+        <p class="text-slate-400 text-sm mt-2">
+          This will scrape ${allBrands.length} brand${allBrands.length === 1 ? '' : 's'} one at a time from the Meta Ad Library.
+          Each brand uses Apify credits, so this may take a few minutes and isn't free.
+        </p>
+        <div class="mt-5 flex justify-end gap-3">
+          <button id="scrape-all-cancel" type="button" class="text-slate-400 hover:text-slate-200 text-sm px-3 py-1.5">Cancel</button>
+          <button id="scrape-all-confirm" type="button" class="bg-indigo-600 hover:bg-indigo-500 transition rounded-lg px-4 py-1.5 text-sm font-medium">Scrape All</button>
+        </div>
+      `;
+
+      document.getElementById('scrape-all-cancel').addEventListener('click', closeScrapeAllModal);
+      document.getElementById('scrape-all-confirm').addEventListener('click', runScrapeAll);
+
+      scrapeAllModal.classList.remove('hidden');
+      scrapeAllModal.classList.add('flex');
+    }
+
+    function closeScrapeAllModal() {
+      if (scrapeAllRunning) return;
+      scrapeAllModal.classList.add('hidden');
+      scrapeAllModal.classList.remove('flex');
+      scrapeAllBody.innerHTML = '';
+    }
+
+    function pollScrapeJobForBatch(jobId) {
+      return new Promise((resolve) => {
+        const poll = async () => {
+          try {
+            const res = await fetch(`/api/scrape-jobs/${jobId}/check`, { method: 'POST' });
+            const data = await res.json();
+
+            if (data.status === 'completed' || data.status === 'failed') {
+              resolve(data);
+            } else {
+              setTimeout(poll, 3000);
+            }
+          } catch (error) {
+            resolve({ status: 'failed', error: 'Lost connection while checking scrape status' });
+          }
+        };
+        poll();
+      });
+    }
+
+    async function runScrapeAll() {
+      scrapeAllRunning = true;
+      const brands = [...allBrands];
+
+      scrapeAllBody.innerHTML = `
+        <h3 class="text-lg font-semibold">Scraping ${brands.length} brand${brands.length === 1 ? '' : 's'}...</h3>
+        <div id="scrape-all-list" class="mt-4 flex flex-col gap-2 max-h-72 overflow-y-auto"></div>
+        <div id="scrape-all-summary" class="hidden"></div>
+        <div class="mt-5 flex justify-end">
+          <button id="scrape-all-close" type="button" class="hidden bg-indigo-600 hover:bg-indigo-500 transition rounded-lg px-4 py-1.5 text-sm font-medium">Done</button>
+        </div>
+      `;
+
+      document.getElementById('scrape-all-list').innerHTML = brands.map(b => `
+        <div class="flex items-center justify-between text-sm px-3 py-2 bg-slate-800/60 rounded-lg gap-3">
+          <span class="truncate">${escapeHtml(b.name)}</span>
+          <span data-scrape-all-status="${b.id}" class="text-slate-500 text-xs flex-shrink-0">Pending</span>
+        </div>
+      `).join('');
+
+      let totalFound = 0;
+      let totalSaved = 0;
+      let failCount = 0;
+
+      for (const brand of brands) {
+        const statusEl = document.querySelector(`[data-scrape-all-status="${brand.id}"]`);
+        statusEl.textContent = 'Scraping...';
+        statusEl.className = 'text-indigo-400 text-xs flex-shrink-0';
+
+        try {
+          const startRes = await fetch(`/api/brands/${brand.id}/scrape`, { method: 'POST' });
+          const startData = await startRes.json();
+
+          if (!startRes.ok) {
+            statusEl.textContent = startData.error || 'Failed to start';
+            statusEl.className = 'text-red-400 text-xs flex-shrink-0';
+            failCount++;
+            continue;
+          }
+
+          const result = await pollScrapeJobForBatch(startData.job_id);
+          if (result.status === 'completed') {
+            statusEl.textContent = `${result.ads_saved} new (${result.ads_found} found)`;
+            statusEl.className = 'text-emerald-400 text-xs flex-shrink-0';
+            totalFound += result.ads_found || 0;
+            totalSaved += result.ads_saved || 0;
+          } else {
+            statusEl.textContent = result.error || 'Failed';
+            statusEl.className = 'text-red-400 text-xs flex-shrink-0';
+            failCount++;
+          }
+        } catch (error) {
+          statusEl.textContent = 'Failed';
+          statusEl.className = 'text-red-400 text-xs flex-shrink-0';
+          failCount++;
+        }
+      }
+
+      scrapeAllRunning = false;
+
+      const summaryEl = document.getElementById('scrape-all-summary');
+      summaryEl.classList.remove('hidden');
+      summaryEl.innerHTML = `
+        <div class="border-t border-slate-800 mt-4 pt-3 text-sm">
+          <p class="font-medium">
+            Done — ${totalSaved} new ad${totalSaved === 1 ? '' : 's'} saved across ${brands.length} brand${brands.length === 1 ? '' : 's'}
+            (${totalFound} found total)${failCount > 0 ? `, ${failCount} brand${failCount === 1 ? '' : 's'} failed` : ''}.
+          </p>
+        </div>
+      `;
+
+      const closeBtn = document.getElementById('scrape-all-close');
+      closeBtn.classList.remove('hidden');
+      closeBtn.addEventListener('click', closeScrapeAllModal);
+
+      loadBrands();
+      loadAds();
+    }
+
+    // allAds: the full unfiltered dataset - backs the Bookmarks tab and the ad
+    // detail modal lookup, regardless of what's currently filtered in the Ads tab.
+    // visibleAds: the AI-tag-filtered subset for the Ads tab grid, fetched from
+    // the server (not filtered client-side) so this stays correct once pagination
+    // is layered on top of it.
+    let allAds = [];
+    let visibleAds = [];
+    let selectedBrandIds = new Set();
+    let mediaTypeFilter = 'all';
+    let sortMode = 'top_ranked';
+    let sortManuallySet = false;
+
+    async function loadAds() {
+      const res = await fetch('/api/ads');
+      allAds = await res.json();
+      renderBookmarksGrid();
+      await loadVisibleAds();
+    }
+
+    async function loadVisibleAds() {
+      const qs = buildAiFilterQueryString();
+      const res = await fetch(`/api/ads${qs ? '?' + qs : ''}`);
+      visibleAds = await res.json();
+      renderAdsGrid();
+    }
+
+    async function toggleBookmark(adId) {
+      const res = await fetch(`/api/ads/${adId}/bookmark`, { method: 'POST' });
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const adInAll = allAds.find(a => a.id === adId);
+      if (adInAll) adInAll.is_bookmarked = data.is_bookmarked;
+      const adInVisible = visibleAds.find(a => a.id === adId);
+      if (adInVisible) adInVisible.is_bookmarked = data.is_bookmarked;
+
+      renderAdsGrid();
+      renderBookmarksGrid();
+
+      if (currentModalAdId === adId) openAdModal(adId);
+    }
+
+    function sortAds(ads) {
+      const sorted = [...ads];
+      if (sortMode === 'top_ranked') {
+        sorted.sort((a, b) => (a.rank ?? 999999) - (b.rank ?? 999999));
+      } else if (sortMode === 'oldest') {
+        sorted.sort((a, b) => new Date(a.start_date || 0) - new Date(b.start_date || 0) || a.id - b.id);
+      } else if (sortMode === 'longest_running') {
+        // Active ads that started earliest have been running the longest
+        // without the brand pulling them — a common proxy for "this is working".
+        // Active ads are shown first; inactive ones follow, oldest first.
+        sorted.sort((a, b) => {
+          const activeDiff = (b.is_active ? 1 : 0) - (a.is_active ? 1 : 0);
+          if (activeDiff !== 0) return activeDiff;
+          return new Date(a.start_date || 0) - new Date(b.start_date || 0) || a.id - b.id;
+        });
+      } else {
+        sorted.sort((a, b) => new Date(b.start_date || 0) - new Date(a.start_date || 0) || b.id - a.id);
+      }
+      return sorted;
+    }
+
+    function renderAdsGrid() {
+      let ads = selectedBrandIds.size === 0
+        ? visibleAds
+        : visibleAds.filter(ad => selectedBrandIds.has(ad.brand_id));
+
+      if (mediaTypeFilter === 'video') {
+        ads = ads.filter(ad => !!ad.video_url);
+      } else if (mediaTypeFilter === 'image') {
+        ads = ads.filter(ad => !ad.video_url);
+      }
+
+      ads = sortAds(ads);
+
+      if (allAds.length === 0) {
+        adsList.innerHTML = '<p class="text-slate-500 text-sm col-span-full">No ads scraped yet.</p>';
+        return;
+      }
+
+      if (ads.length === 0) {
+        adsList.innerHTML = '<p class="text-slate-500 text-sm col-span-full">No ads match the current filters.</p>';
+        return;
+      }
+
+      adsList.innerHTML = ads.map(buildAdCardHtml).join('');
+      attachAdCardHandlers(adsList);
+    }
+
+    function renderBookmarksGrid() {
+      const bookmarked = allAds
+        .filter(ad => ad.is_bookmarked)
+        .sort((a, b) => new Date(b.start_date || 0) - new Date(a.start_date || 0) || b.id - a.id);
+
+      if (bookmarked.length === 0) {
+        bookmarksList.innerHTML = '<p class="text-slate-500 text-sm col-span-full">No bookmarked ads yet. Click the bookmark icon on any ad to save it here.</p>';
+        return;
+      }
+
+      bookmarksList.innerHTML = bookmarked.map(buildAdCardHtml).join('');
+      attachAdCardHandlers(bookmarksList);
+    }
+
+    function buildAdCardHtml(ad) {
+      const isVideo = !!ad.video_url;
+      const headline = ad.ad_title || ad.ad_body || 'Untitled ad';
+
+      return `
+        <div data-ad-id="${ad.id}" class="ad-card group relative aspect-[9/16] rounded-xl overflow-hidden border border-slate-800 bg-slate-900 cursor-pointer">
+          ${ad.thumbnail_url
+            ? `<img src="${escapeHtml(ad.thumbnail_url)}" class="absolute inset-0 w-full h-full object-cover transition group-hover:scale-105" />`
+            : `<div class="absolute inset-0 flex items-center justify-center text-slate-600 text-xs px-3 text-center">No preview</div>`
+          }
+
+          <span class="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur text-white text-[11px] font-medium px-2 py-1 rounded-full">
+            ${isVideo
+              ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3 h-3"><path d="M4 3a1 1 0 00-1 1v12a1 1 0 001 1h8a1 1 0 001-1V4a1 1 0 00-1-1H4zm9.555 4.168A1 1 0 0012 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg> Video'
+              : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3 h-3"><path fill-rule="evenodd" d="M3 4a2 2 0 00-2 2v8a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2H3zm11.5 6.5l-3.75 5-2.5-3-3.25 4.5h11l-1.5-6.5z" clip-rule="evenodd"/></svg> Image'
+            }
+          </span>
+
+          <div class="absolute top-2 right-2 flex flex-col items-end gap-1.5">
+            <button data-bookmark-id="${ad.id}" class="bookmark-btn flex items-center justify-center w-7 h-7 rounded-full bg-black/60 backdrop-blur hover:bg-black/80 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" class="w-3.5 h-3.5 ${ad.is_bookmarked ? 'text-amber-400' : 'text-white'}"
+                fill="${ad.is_bookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3.5A1.5 1.5 0 016.5 2h7A1.5 1.5 0 0115 3.5v13.07a.5.5 0 01-.79.407L10 13.5l-4.21 3.477A.5.5 0 015 16.57V3.5z" />
+              </svg>
+            </button>
+            <span class="flex items-center gap-1 backdrop-blur text-[11px] font-medium px-2 py-1 rounded-full ${
+              ad.is_active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-700/50 text-slate-300 border border-slate-600/50'
+            }">
+              <span class="w-1.5 h-1.5 rounded-full ${ad.is_active ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+              ${ad.is_active ? 'Active' : 'Inactive'}
+            </span>
+          </div>
+
+          <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 pt-10">
+            <p class="text-[11px] text-slate-300">${escapeHtml(ad.brand_name || 'Unknown brand')}</p>
+            <p class="text-sm font-medium text-white line-clamp-2">${escapeHtml(headline)}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function attachAdCardHandlers(container) {
+      container.querySelectorAll('.ad-card').forEach(card => {
+        card.addEventListener('click', () => openAdModal(parseInt(card.dataset.adId)));
+      });
+      container.querySelectorAll('.bookmark-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleBookmark(parseInt(btn.dataset.bookmarkId));
+        });
+      });
+    }
+
+    const adModal = document.getElementById('ad-modal');
+    const adModalBody = document.getElementById('ad-modal-body');
+    const adModalClose = document.getElementById('ad-modal-close');
+    let currentModalAdId = null;
+
+    function renderAnalysisTags(container, data) {
+      const pill = (value) => `<span class="inline-block bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-medium px-2 py-1 rounded-full">${escapeHtml(value)}</span>`;
+      const row = (label, valueHtml) => `
+        <div>
+          <p class="text-[11px] uppercase tracking-wide text-slate-500">${label}</p>
+          <div class="mt-1">${valueHtml}</div>
+        </div>
+      `;
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          ${row('Hook', `<p class="text-slate-300">${escapeHtml(data.hook || '—')}</p>`)}
+          ${row('Hook Tactic', data.hook_tactic ? pill(data.hook_tactic) : '—')}
+          ${row('Asset Type', data.asset_type ? pill(data.asset_type) : '—')}
+          ${row('Visual Format', data.visual_format ? pill(data.visual_format) : '—')}
+          ${row('Pacing', `<p class="text-slate-300">${escapeHtml(data.pacing || '—')}</p>`)}
+          ${row('Messaging Angle', data.messaging_angle ? pill(data.messaging_angle) : '—')}
+          ${row('Offer Type', data.offer_type ? pill(data.offer_type) : '—')}
+        </div>
+
+        ${data.angle_elaboration ? `
+          <div class="mt-4 bg-slate-800/60 border border-slate-700 rounded-lg p-3">
+            <p class="text-[11px] uppercase tracking-wide text-slate-500">Core Angle</p>
+            <p class="text-slate-300 text-sm mt-1">${escapeHtml(data.angle_elaboration)}</p>
+          </div>
+        ` : ''}
+
+        ${data.emotional_trigger ? `
+          <div class="mt-3 bg-slate-800/60 border border-slate-700 rounded-lg p-3">
+            <p class="text-[11px] uppercase tracking-wide text-slate-500">Emotional Trigger</p>
+            <p class="text-slate-300 text-sm mt-1">${escapeHtml(data.emotional_trigger)}</p>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function openAdModal(adId) {
+      const ad = allAds.find(a => a.id === adId);
+      if (!ad) return;
+
+      currentModalAdId = adId;
+
+      const isVideo = !!ad.video_url;
+      const mediaHtml = isVideo
+        ? `<video src="${escapeHtml(ad.video_url)}" poster="${ad.thumbnail_url ? escapeHtml(ad.thumbnail_url) : ''}" controls class="w-full max-h-[50vh] object-contain bg-black rounded-lg"></video>`
+        : ad.image_url
+          ? `<img src="${escapeHtml(ad.image_url)}" class="w-full max-h-[50vh] object-contain bg-black rounded-lg" />`
+          : '';
+
+      const adLibraryUrl = ad.ad_archive_id
+        ? `https://www.facebook.com/ads/library/?id=${encodeURIComponent(ad.ad_archive_id)}`
+        : null;
+
+      adModalBody.innerHTML = `
+        ${mediaHtml}
+        <div class="mt-4">
+          <div class="flex items-center gap-2">
+            <p class="text-xs text-slate-400">${escapeHtml(ad.brand_name || 'Unknown brand')}${ad.start_date ? ' · Started ' + escapeHtml(ad.start_date) : ''}</p>
+            <span class="flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${
+              ad.is_active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-700/50 text-slate-300 border border-slate-600/50'
+            }">
+              <span class="w-1.5 h-1.5 rounded-full ${ad.is_active ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+              ${ad.is_active ? 'Active' : 'Inactive'}
+            </span>
+            <button data-bookmark-id="${ad.id}" class="bookmark-btn flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+              ad.is_bookmarked ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-700/50 text-slate-300 border-slate-600/50'
+            }">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" class="w-3 h-3" fill="${ad.is_bookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3.5A1.5 1.5 0 016.5 2h7A1.5 1.5 0 0115 3.5v13.07a.5.5 0 01-.79.407L10 13.5l-4.21 3.477A.5.5 0 015 16.57V3.5z" />
+              </svg>
+              ${ad.is_bookmarked ? 'Bookmarked' : 'Bookmark'}
+            </button>
+          </div>
+          ${ad.ad_title ? `<h3 class="text-lg font-semibold mt-1">${escapeHtml(ad.ad_title)}</h3>` : ''}
+
+          ${ad.ad_body ? `
+            <div class="mt-3">
+              <p class="text-[11px] uppercase tracking-wide text-slate-500">Ad Copy</p>
+              <p class="text-slate-300 text-sm mt-1 whitespace-pre-wrap">${escapeHtml(ad.ad_body)}</p>
+            </div>
+          ` : ''}
+
+          ${ad.cta_text ? `<span class="inline-block mt-3 bg-slate-800 border border-slate-700 text-xs font-medium px-3 py-1.5 rounded-full">${escapeHtml(ad.cta_text)}</span>` : ''}
+
+          <div class="mt-4 pt-4 border-t border-slate-800">
+            <button class="analyze-ad-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium">
+              ${ad.ai_analysis ? 'Re-analyze with AI' : 'Analyze with AI'}
+            </button>
+            <div class="analysis-output mt-3"></div>
+          </div>
+
+          <div class="mt-4 flex items-center justify-between">
+            ${adLibraryUrl ? `<a href="${adLibraryUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 text-sm font-medium">View in Meta Ad Library ↗</a>` : '<span></span>'}
+            <button data-id="${ad.id}" class="delete-ad text-slate-500 hover:text-red-400 text-sm">Remove</button>
+          </div>
+        </div>
+      `;
+
+      adModalBody.querySelector('.bookmark-btn').addEventListener('click', () => {
+        toggleBookmark(ad.id);
+      });
+
+      const analyzeBtn = adModalBody.querySelector('.analyze-ad-btn');
+      const analysisOutput = adModalBody.querySelector('.analysis-output');
+
+      if (ad.ai_analysis) {
+        try {
+          renderAnalysisTags(analysisOutput, JSON.parse(ad.ai_analysis));
+        } catch (e) {
+          // Stored analysis wasn't valid JSON - ignore and let the user re-run it
+        }
+      }
+
+      analyzeBtn.addEventListener('click', async () => {
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = 'Analyzing...';
+        analysisOutput.innerHTML = '<p class="text-slate-500 text-sm">Analyzing creative with Gemini...</p>';
+
+        try {
+          const res = await fetch(`/api/ads/${ad.id}/analyze`, { method: 'POST' });
+          const data = await res.json();
+
+          if (!res.ok) {
+            analysisOutput.innerHTML = `<p class="text-red-400 text-sm">${escapeHtml(data.error || 'Failed to analyze ad')}</p>`;
+          } else {
+            renderAnalysisTags(analysisOutput, data);
+            const ref = allAds.find(a => a.id === ad.id);
+            if (ref) ref.ai_analysis = JSON.stringify(data);
+            // Tag values may have changed, which can affect whether this ad
+            // matches the currently active AI tag filters - refresh the grid.
+            loadVisibleAds();
+          }
+        } catch (error) {
+          analysisOutput.innerHTML = '<p class="text-red-400 text-sm">Failed to analyze ad</p>';
+        }
+
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = 'Re-analyze with AI';
+      });
+
+      adModalBody.querySelector('.delete-ad').addEventListener('click', async () => {
+        await fetch(`/api/ads/${ad.id}`, { method: 'DELETE' });
+        closeAdModal();
+        loadAds();
+      });
+
+      adModal.classList.remove('hidden');
+      adModal.classList.add('flex');
+    }
+
+    function closeAdModal() {
+      adModal.classList.add('hidden');
+      adModal.classList.remove('flex');
+      adModalBody.innerHTML = '';
+      currentModalAdId = null;
+    }
+
+    adModalClose.addEventListener('click', closeAdModal);
+    adModal.addEventListener('click', (e) => {
+      if (e.target === adModal) closeAdModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAdModal();
+    });
+
+    // ============================================
+    // BRAND FILTER (multi-select dropdown)
+    // ============================================
+
+    const brandFilterContainer = document.getElementById('brand-filter-container');
+    const brandFilterToggle = document.getElementById('brand-filter-toggle');
+    const brandFilterDropdown = document.getElementById('brand-filter-dropdown');
+    const brandFilterSearch = document.getElementById('brand-filter-search');
+    const brandFilterOptions = document.getElementById('brand-filter-options');
+    const brandFilterPills = document.getElementById('brand-filter-pills');
+    const brandFilterCount = document.getElementById('brand-filter-count');
+
+    function renderBrandFilterOptions() {
+      const term = brandFilterSearch.value.trim().toLowerCase();
+      const filtered = allBrands.filter(b => b.name.toLowerCase().includes(term));
+
+      if (filtered.length === 0) {
+        brandFilterOptions.innerHTML = '<p class="text-slate-500 text-xs px-2 py-2">No brands match.</p>';
+        return;
+      }
+
+      brandFilterOptions.innerHTML = filtered.map(b => `
+        <label class="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-800 cursor-pointer text-sm">
+          <input type="checkbox" data-brand-checkbox="${b.id}" ${selectedBrandIds.has(b.id) ? 'checked' : ''}
+            class="rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0" />
+          <span class="truncate">${escapeHtml(b.name)}</span>
+        </label>
+      `).join('');
+
+      brandFilterOptions.querySelectorAll('[data-brand-checkbox]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const id = parseInt(cb.dataset.brandCheckbox);
+          if (cb.checked) selectedBrandIds.add(id);
+          else selectedBrandIds.delete(id);
+          onBrandFilterChange();
+        });
+      });
+    }
+
+    function renderBrandFilterPills() {
+      if (selectedBrandIds.size === 0) {
+        brandFilterPills.innerHTML = '';
+        return;
+      }
+
+      brandFilterPills.innerHTML = [...selectedBrandIds].map(id => {
+        const brand = allBrands.find(b => b.id === id);
+        if (!brand) return '';
+        return `
+          <button data-remove-brand="${id}" type="button"
+            class="flex items-center gap-1.5 bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-medium pl-3 pr-2 py-1 rounded-full hover:bg-indigo-500/30">
+            ${escapeHtml(brand.name)}
+            <span class="text-indigo-300/70">&times;</span>
+          </button>
+        `;
+      }).join('');
+
+      brandFilterPills.querySelectorAll('[data-remove-brand]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedBrandIds.delete(parseInt(btn.dataset.removeBrand));
+          onBrandFilterChange();
+        });
+      });
+    }
+
+    function updateBrandFilterCount() {
+      if (selectedBrandIds.size > 0) {
+        brandFilterCount.textContent = selectedBrandIds.size;
+        brandFilterCount.classList.remove('hidden');
+      } else {
+        brandFilterCount.classList.add('hidden');
+      }
+    }
+
+    function onBrandFilterChange() {
+      renderBrandFilterOptions();
+      renderBrandFilterPills();
+      updateBrandFilterCount();
+      applySortDefault();
+      renderAdsGrid();
+    }
+
+    // ============================================
+    // MEDIA TYPE FILTER + SORT
+    // ============================================
+
+    document.querySelectorAll('.media-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        mediaTypeFilter = btn.dataset.mediaType;
+        document.querySelectorAll('.media-type-btn').forEach(b => {
+          b.classList.remove('bg-indigo-600', 'text-white');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('bg-indigo-600', 'text-white');
+        btn.classList.remove('text-slate-400');
+        renderAdsGrid();
+      });
+    });
+
+    const sortSelect = document.getElementById('sort-select');
+    const sortTopRankedOption = sortSelect.querySelector('option[value="top_ranked"]');
+
+    // "Top Ranked" only makes sense when looking at one brand's own impression
+    // ranking; across brands ranks aren't comparable, so it's disabled and we
+    // fall back to "Newest First". We only auto-pick a default while the user
+    // hasn't manually chosen a sort mode themselves.
+    function applySortDefault() {
+      const isSingleBrand = selectedBrandIds.size === 1;
+      sortTopRankedOption.disabled = !isSingleBrand;
+
+      if (!isSingleBrand && sortMode === 'top_ranked') {
+        sortMode = 'newest';
+        sortManuallySet = false;
+      } else if (!sortManuallySet) {
+        sortMode = isSingleBrand ? 'top_ranked' : 'newest';
+      }
+
+      sortSelect.value = sortMode;
+    }
+
+    sortSelect.addEventListener('change', () => {
+      sortMode = sortSelect.value;
+      sortManuallySet = true;
+      renderAdsGrid();
+    });
+
+    brandFilterToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = brandFilterDropdown.classList.contains('hidden');
+      if (isHidden) {
+        brandFilterSearch.value = '';
+        renderBrandFilterOptions();
+        brandFilterDropdown.classList.remove('hidden');
+      } else {
+        brandFilterDropdown.classList.add('hidden');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!brandFilterContainer.contains(e.target)) {
+        brandFilterDropdown.classList.add('hidden');
+      }
+    });
+
+    brandFilterSearch.addEventListener('input', renderBrandFilterOptions);
+
+    const brandFilterSelectAll = document.getElementById('brand-filter-select-all');
+    brandFilterSelectAll.addEventListener('click', () => {
+      const term = brandFilterSearch.value.trim().toLowerCase();
+      allBrands.filter(b => b.name.toLowerCase().includes(term)).forEach(b => selectedBrandIds.add(b.id));
+      onBrandFilterChange();
+    });
+
+    document.getElementById('brand-filter-clear-all').addEventListener('click', () => {
+      selectedBrandIds.clear();
+      onBrandFilterChange();
+    });
+
+    // ============================================
+    // AI TAG FILTER (server-side, multi-select across 5 categories)
+    // ============================================
+
+    const AI_CATEGORY_LABELS = {
+      hook_tactic: 'Hook Tactic',
+      asset_type: 'Asset Type',
+      visual_format: 'Visual Format',
+      messaging_angle: 'Messaging Angle',
+      offer_type: 'Offer Type'
+    };
+
+    let aiCategories = {};
+    let selectedAiTags = {
+      hook_tactic: new Set(),
+      asset_type: new Set(),
+      visual_format: new Set(),
+      messaging_angle: new Set(),
+      offer_type: new Set()
+    };
+    let expandedAiCategories = new Set();
+
+    const aiFilterContainer = document.getElementById('ai-filter-container');
+    const aiFilterToggle = document.getElementById('ai-filter-toggle');
+    const aiFilterDropdown = document.getElementById('ai-filter-dropdown');
+    const aiFilterCategoriesEl = document.getElementById('ai-filter-categories');
+    const aiFilterPills = document.getElementById('ai-filter-pills');
+    const aiFilterCount = document.getElementById('ai-filter-count');
+
+    async function loadAiCategories() {
+      const res = await fetch('/api/ai-categories');
+      aiCategories = await res.json();
+      renderAiFilterCategories();
+    }
+
+    function buildAiFilterQueryString() {
+      const params = new URLSearchParams();
+      for (const [field, values] of Object.entries(selectedAiTags)) {
+        for (const value of values) params.append(field, value);
+      }
+      return params.toString();
+    }
+
+    function renderAiFilterCategories() {
+      aiFilterCategoriesEl.innerHTML = Object.entries(aiCategories).map(([field, values]) => {
+        const isExpanded = expandedAiCategories.has(field);
+        const selectedCount = selectedAiTags[field].size;
+
+        return `
+          <div class="border-b border-slate-800 last:border-b-0">
+            <button type="button" data-toggle-category="${field}" class="w-full flex items-center justify-between py-2 px-1 text-left">
+              <span class="text-sm font-medium">
+                ${AI_CATEGORY_LABELS[field]}${selectedCount > 0 ? ` <span class="text-indigo-400">(${selectedCount})</span>` : ''}
+              </span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}">
+                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+              </svg>
+            </button>
+            <div class="${isExpanded ? '' : 'hidden'} pb-2 flex flex-col gap-0.5">
+              ${values.map(value => `
+                <label class="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-slate-800 cursor-pointer text-sm">
+                  <input type="checkbox" data-ai-checkbox="${field}::${value}" ${selectedAiTags[field].has(value) ? 'checked' : ''}
+                    class="rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0" />
+                  <span class="truncate">${escapeHtml(value)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      aiFilterCategoriesEl.querySelectorAll('[data-toggle-category]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const field = btn.dataset.toggleCategory;
+          if (expandedAiCategories.has(field)) expandedAiCategories.delete(field);
+          else expandedAiCategories.add(field);
+          renderAiFilterCategories();
+        });
+      });
+
+      aiFilterCategoriesEl.querySelectorAll('[data-ai-checkbox]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const [field, value] = cb.dataset.aiCheckbox.split('::');
+          if (cb.checked) selectedAiTags[field].add(value);
+          else selectedAiTags[field].delete(value);
+          onAiFilterChange();
+        });
+      });
+    }
+
+    function renderAiFilterPills() {
+      const pills = [];
+      for (const [field, values] of Object.entries(selectedAiTags)) {
+        for (const value of values) pills.push({ field, value });
+      }
+
+      if (pills.length === 0) {
+        aiFilterPills.innerHTML = '';
+        return;
+      }
+
+      aiFilterPills.innerHTML = pills.map(({ field, value }) => `
+        <button data-remove-ai-tag="${field}::${value}" type="button"
+          class="flex items-center gap-1.5 bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-medium pl-3 pr-2 py-1 rounded-full hover:bg-indigo-500/30">
+          ${escapeHtml(AI_CATEGORY_LABELS[field])}: ${escapeHtml(value)}
+          <span class="text-indigo-300/70">&times;</span>
+        </button>
+      `).join('');
+
+      aiFilterPills.querySelectorAll('[data-remove-ai-tag]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [field, value] = btn.dataset.removeAiTag.split('::');
+          selectedAiTags[field].delete(value);
+          onAiFilterChange();
+        });
+      });
+    }
+
+    function updateAiFilterCount() {
+      const total = Object.values(selectedAiTags).reduce((sum, set) => sum + set.size, 0);
+      if (total > 0) {
+        aiFilterCount.textContent = total;
+        aiFilterCount.classList.remove('hidden');
+      } else {
+        aiFilterCount.classList.add('hidden');
+      }
+    }
+
+    function onAiFilterChange() {
+      renderAiFilterCategories();
+      renderAiFilterPills();
+      updateAiFilterCount();
+      loadVisibleAds();
+    }
+
+    aiFilterToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      aiFilterDropdown.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!aiFilterContainer.contains(e.target)) {
+        aiFilterDropdown.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('ai-filter-clear-all').addEventListener('click', () => {
+      for (const field of Object.keys(selectedAiTags)) selectedAiTags[field].clear();
+      onAiFilterChange();
+    });
+
+    // ============================================
+    // AD ANALYTICS TAB
+    // ============================================
+
+    // Fixed, validated-for-CVD dark-mode categorical slots (see palette.md).
+    // Assigned by each category's canonical position (from /api/ai-categories),
+    // never by current data rank, so a value's color never changes when filters
+    // or the group-by dimension change what's visible.
+    const ANALYTICS_CATEGORICAL_SLOTS = ['#3987e5', '#199e70', '#c98500', '#008300', '#9085e9', '#e66767', '#d55181', '#d95926'];
+    const ANALYTICS_OTHER_COLOR = '#57534e';
+    const ANALYTICS_NOT_ANALYZED_COLOR = '#3f3f46';
+
+    const ANALYTICS_GROUPBY_LABELS = {
+      hook_tactic: 'Hook Tactic',
+      asset_type: 'Asset Type',
+      visual_format: 'Visual Format',
+      messaging_angle: 'Messaging Angle',
+      offer_type: 'Offer Type'
+    };
+
+    let analyticsAds = [];
+    let analyticsGroupBy = 'messaging_angle';
+
+    async function loadAnalyticsAds() {
+      const res = await fetch('/api/ads');
+      analyticsAds = await res.json();
+      renderAnalyticsChart();
+    }
+
+    // Groups ads for the current group-by dimension into: each of that
+    // dimension's first 8 canonical values as its own segment, any further
+    // canonical values (currently only Visual Format's 9th) folded into
+    // "Other", and un-analyzed ads (null value) into "Not analyzed". Zero-count
+    // segments are dropped from the render, but the color mapping stays fixed
+    // regardless of which segments are currently present.
+    function aggregateAnalyticsData() {
+      const categoryValues = aiCategories[analyticsGroupBy] || [];
+      const primaryValues = categoryValues.slice(0, ANALYTICS_CATEGORICAL_SLOTS.length);
+      const hasOverflow = categoryValues.length > ANALYTICS_CATEGORICAL_SLOTS.length;
+
+      const colorMap = {};
+      primaryValues.forEach((v, i) => { colorMap[v] = ANALYTICS_CATEGORICAL_SLOTS[i]; });
+      if (hasOverflow) colorMap['Other'] = ANALYTICS_OTHER_COLOR;
+      colorMap['Not analyzed'] = ANALYTICS_NOT_ANALYZED_COLOR;
+
+      const brandData = {};
+      const totals = {};
+
+      for (const ad of analyticsAds) {
+        if (!brandData[ad.brand_id]) brandData[ad.brand_id] = {};
+
+        const rawValue = ad[analyticsGroupBy];
+        let key;
+        if (!rawValue) key = 'Not analyzed';
+        else if (primaryValues.includes(rawValue)) key = rawValue;
+        else key = 'Other';
+
+        brandData[ad.brand_id][key] = (brandData[ad.brand_id][key] || 0) + 1;
+        totals[key] = (totals[key] || 0) + 1;
+      }
+
+      const orderedKeys = [...primaryValues, ...(hasOverflow ? ['Other'] : []), 'Not analyzed']
+        .filter(key => totals[key] > 0);
+
+      return { orderedKeys, colorMap, brandData };
+    }
+
+    function niceMax(value) {
+      if (value <= 0) return 5;
+      const magnitude = Math.pow(10, Math.floor(Math.log10(value)));
+      const residual = value / magnitude;
+      let niceResidual;
+      if (residual <= 1) niceResidual = 1;
+      else if (residual <= 2) niceResidual = 2;
+      else if (residual <= 5) niceResidual = 5;
+      else niceResidual = 10;
+      return niceResidual * magnitude;
+    }
+
+    function renderAnalyticsChart() {
+      document.getElementById('analytics-groupby-label').textContent = ANALYTICS_GROUPBY_LABELS[analyticsGroupBy];
+
+      const { orderedKeys, colorMap, brandData } = aggregateAnalyticsData();
+      const brands = allBrands;
+
+      const chartEmpty = document.getElementById('analytics-chart-empty');
+      const chartWrap = document.getElementById('analytics-chart-wrap');
+      const legendEl = document.getElementById('analytics-legend');
+
+      if (brands.length === 0 || orderedKeys.length === 0) {
+        chartEmpty.classList.remove('hidden');
+        chartWrap.innerHTML = '';
+        legendEl.innerHTML = '';
+        document.getElementById('analytics-table-wrap').innerHTML = '';
+        return;
+      }
+      chartEmpty.classList.add('hidden');
+
+      const brandTotals = brands.map(b => {
+        const data = brandData[b.id] || {};
+        return orderedKeys.reduce((sum, k) => sum + (data[k] || 0), 0);
+      });
+      const yMax = niceMax(Math.max(...brandTotals, 0));
+
+      const bandWidth = 110;
+      const barMaxWidth = 24;
+      const plotHeight = 260;
+      const marginTop = 16;
+      const marginBottom = 36;
+      const marginLeft = 40;
+      const marginRight = 16;
+      const svgWidth = marginLeft + marginRight + bandWidth * brands.length;
+      const svgHeight = marginTop + plotHeight + marginBottom;
+      const baselineY = marginTop + plotHeight;
+
+      const yScale = (value) => plotHeight * (value / yMax);
+
+      const tickCount = 4;
+      let gridlinesSvg = '';
+      for (let i = 0; i <= tickCount; i++) {
+        const tickValue = Math.round((yMax / tickCount) * i);
+        const y = baselineY - yScale(tickValue);
+        gridlinesSvg += `
+          <line x1="${marginLeft}" y1="${y}" x2="${svgWidth - marginRight}" y2="${y}" stroke="#2c2c2a" stroke-width="1" />
+          <text x="${marginLeft - 8}" y="${y}" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#898781">${tickValue.toLocaleString()}</text>
+        `;
+      }
+
+      let barsSvg = '';
+      brands.forEach((brand, idx) => {
+        const bandX = marginLeft + bandWidth * idx + bandWidth / 2;
+        const data = brandData[brand.id] || {};
+        const segments = orderedKeys
+          .map(key => ({ key, value: data[key] || 0 }))
+          .filter(seg => seg.value > 0);
+
+        let currentY = baselineY;
+        segments.forEach((seg, segIdx) => {
+          const isTop = segIdx === segments.length - 1;
+          const segHeight = yScale(seg.value);
+          const trueTop = currentY - segHeight;
+          const drawTop = isTop ? trueTop : trueTop + 2;
+          const drawHeight = Math.max(currentY - drawTop, 0);
+
+          barsSvg += `
+            <rect data-analytics-segment
+              data-brand="${escapeHtml(brand.name)}" data-key="${escapeHtml(seg.key)}" data-value="${seg.value}" data-total="${brandTotals[idx]}"
+              x="${bandX - barMaxWidth / 2}" y="${drawTop}" width="${barMaxWidth}" height="${drawHeight}"
+              rx="${isTop ? 4 : 0}" fill="${colorMap[seg.key]}"
+              class="analytics-segment-rect cursor-pointer" style="transition: opacity 0.1s" />
+          `;
+          currentY = trueTop;
+        });
+
+        const label = brand.name.length > 14 ? brand.name.slice(0, 13) + '…' : brand.name;
+        barsSvg += `<text x="${bandX}" y="${baselineY + 20}" text-anchor="middle" font-size="12" fill="#c3c2b7">${escapeHtml(label)}</text>`;
+      });
+
+      chartWrap.innerHTML = `
+        <div class="overflow-x-auto">
+          <svg width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}" class="block" style="min-width: ${svgWidth}px">
+            <line x1="${marginLeft}" y1="${baselineY}" x2="${svgWidth - marginRight}" y2="${baselineY}" stroke="#383835" stroke-width="1" />
+            ${gridlinesSvg}
+            ${barsSvg}
+          </svg>
+        </div>
+      `;
+
+      attachAnalyticsTooltips();
+      renderAnalyticsLegend(orderedKeys, colorMap);
+      renderAnalyticsTable(brands, orderedKeys, colorMap, brandData);
+    }
+
+    function attachAnalyticsTooltips() {
+      const tooltip = document.getElementById('analytics-tooltip');
+      const tooltipValue = document.getElementById('analytics-tooltip-value');
+      const tooltipLabel = document.getElementById('analytics-tooltip-label');
+
+      document.querySelectorAll('.analytics-segment-rect').forEach(rect => {
+        rect.addEventListener('pointermove', (e) => {
+          const { brand, key, value, total } = rect.dataset;
+          const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+          tooltipValue.textContent = `${value} ad${value === '1' ? '' : 's'} · ${pct}%`;
+          tooltipLabel.textContent = `${brand} · ${key}`;
+          tooltip.style.left = `${e.clientX + 12}px`;
+          tooltip.style.top = `${e.clientY + 12}px`;
+          tooltip.classList.remove('hidden');
+          rect.style.opacity = '0.85';
+        });
+        rect.addEventListener('pointerleave', () => {
+          tooltip.classList.add('hidden');
+          rect.style.opacity = '1';
+        });
+      });
+    }
+
+    function renderAnalyticsLegend(orderedKeys, colorMap) {
+      document.getElementById('analytics-legend').innerHTML = orderedKeys.map(key => `
+        <span class="flex items-center gap-1.5 text-xs text-slate-300">
+          <span class="w-3 h-3 rounded-sm flex-shrink-0" style="background-color: ${colorMap[key]}"></span>
+          ${escapeHtml(key)}
+        </span>
+      `).join('');
+    }
+
+    function renderAnalyticsTable(brands, orderedKeys, colorMap, brandData) {
+      document.getElementById('analytics-table-wrap').innerHTML = `
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-left text-slate-400">
+              <th class="py-2 pr-3 font-medium">Brand</th>
+              ${orderedKeys.map(key => `<th class="py-2 pr-3 font-medium">${escapeHtml(key)}</th>`).join('')}
+              <th class="py-2 pr-3 font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${brands.map(brand => {
+              const data = brandData[brand.id] || {};
+              const total = orderedKeys.reduce((sum, k) => sum + (data[k] || 0), 0);
+              return `
+                <tr class="border-b border-slate-800/60">
+                  <td class="py-2 pr-3 text-slate-200">${escapeHtml(brand.name)}</td>
+                  ${orderedKeys.map(key => `<td class="py-2 pr-3 text-slate-300">${data[key] || 0}</td>`).join('')}
+                  <td class="py-2 pr-3 text-slate-200 font-medium">${total}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    document.getElementById('analytics-table-toggle').addEventListener('click', (e) => {
+      const tableWrap = document.getElementById('analytics-table-wrap');
+      const chartWrap = document.getElementById('analytics-chart-wrap');
+      const legendEl = document.getElementById('analytics-legend');
+      const showingTable = !tableWrap.classList.contains('hidden');
+
+      tableWrap.classList.toggle('hidden', showingTable);
+      chartWrap.classList.toggle('hidden', !showingTable);
+      legendEl.classList.toggle('hidden', !showingTable);
+      e.target.textContent = showingTable ? 'View as table' : 'View as chart';
+    });
+
+    document.getElementById('analytics-groupby-select').addEventListener('change', (e) => {
+      analyticsGroupBy = e.target.value;
+      renderAnalyticsChart();
+    });
+
+    brandForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      brandError.classList.add('hidden');
+
+      const name = document.getElementById('brand-name').value.trim();
+      const meta_ad_library_url = document.getElementById('brand-url').value.trim();
+      const category = document.getElementById('brand-category').value.trim();
+
+      const res = await fetch('/api/brands', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, meta_ad_library_url, category })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        brandError.textContent = data.error || 'Failed to add brand';
+        brandError.classList.remove('hidden');
+        return;
+      }
+
+      brandForm.reset();
+      loadBrands();
+    });
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('border-indigo-500', 'text-white');
+          b.classList.add('border-transparent', 'text-slate-400');
+        });
+        btn.classList.add('border-indigo-500', 'text-white');
+        btn.classList.remove('border-transparent', 'text-slate-400');
+
+        document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+      });
+    });
+
+    applySortDefault();
+    Promise.all([loadBrands(), loadAiCategories()]).then(() => loadAnalyticsAds());
+    loadAds();
+  </script>
+</body>
+</html>
