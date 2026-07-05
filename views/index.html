@@ -92,6 +92,15 @@
           <button data-media-type="image" class="media-type-btn px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-slate-200">Images</button>
         </div>
 
+        <div class="flex items-center gap-1.5 bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-1.5 text-sm">
+          <input id="date-filter-start" type="date"
+            class="bg-transparent text-slate-200 text-sm focus:outline-none [color-scheme:dark]" />
+          <span class="text-slate-600">–</span>
+          <input id="date-filter-end" type="date"
+            class="bg-transparent text-slate-200 text-sm focus:outline-none [color-scheme:dark]" />
+          <button id="date-filter-clear" type="button" class="text-xs text-slate-400 hover:text-slate-200 ml-1">Clear</button>
+        </div>
+
         <select id="sort-select"
           class="bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
           <option value="top_ranked">Top Ranked</option>
@@ -530,6 +539,8 @@
     let visibleAds = [];
     let selectedBrandIds = new Set();
     let mediaTypeFilter = 'all';
+    let dateRangeStart = '';
+    let dateRangeEnd = '';
     let sortMode = 'top_ranked';
     let sortManuallySet = false;
 
@@ -593,6 +604,13 @@
         ads = ads.filter(ad => !!ad.video_url);
       } else if (mediaTypeFilter === 'image') {
         ads = ads.filter(ad => !ad.video_url);
+      }
+
+      if (dateRangeStart) {
+        ads = ads.filter(ad => ad.start_date && ad.start_date >= dateRangeStart);
+      }
+      if (dateRangeEnd) {
+        ads = ads.filter(ad => ad.start_date && ad.start_date <= dateRangeEnd);
       }
 
       ads = sortAds(ads);
@@ -945,6 +963,28 @@
         btn.classList.remove('text-slate-400');
         renderAdsGrid();
       });
+    });
+
+    const dateFilterStart = document.getElementById('date-filter-start');
+    const dateFilterEnd = document.getElementById('date-filter-end');
+    const dateFilterClear = document.getElementById('date-filter-clear');
+
+    dateFilterStart.addEventListener('change', () => {
+      dateRangeStart = dateFilterStart.value;
+      renderAdsGrid();
+    });
+
+    dateFilterEnd.addEventListener('change', () => {
+      dateRangeEnd = dateFilterEnd.value;
+      renderAdsGrid();
+    });
+
+    dateFilterClear.addEventListener('click', () => {
+      dateRangeStart = '';
+      dateRangeEnd = '';
+      dateFilterStart.value = '';
+      dateFilterEnd.value = '';
+      renderAdsGrid();
     });
 
     const sortSelect = document.getElementById('sort-select');
